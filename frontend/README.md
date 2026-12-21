@@ -1,5 +1,5 @@
 # Mapala Logistik — Frontend (Next.js + React + Tailwind CSS)
-14 halaman sesuai desain Figma "UIUX PPSI". Tanpa backend pun jalan (data contoh tersimpan di browser).
+14 halaman sesuai desain Figma "UIUX PPSI".
 
 ## Menjalankan
     npm install
