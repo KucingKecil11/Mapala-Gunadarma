@@ -1,0 +1,16 @@
+'use client';
+import {useState} from 'react';import Link from 'next/link';import {useRouter} from 'next/navigation';import {api,setSession,MOCK} from '@/lib/api';import {Btn,Field,Card} from '@/components/ui';import Logo from '@/components/Logo';
+export default function AuthForm({mode}){const r=useRouter(),up=mode==='daftar',[f,setF]=useState({}),[err,setErr]=useState(''),[tab,setTab]=useState('member');
+ const set=k=>e=>setF({...f,[k]:e.target.value}),go=u=>r.replace(u.role==='admin'?'/admin':'/katalog');
+ const submit=async()=>{try{const x=await api(up?'/register':'/login','POST',f);if(!up&&tab==='admin'&&x.user.role!=='admin')throw new Error('Akun ini bukan Admin Logistik');setSession(x.token,x.user);go(x.user)}catch(e){setErr(e.message)}};
+ const demo=role=>{setSession('demo',{id:role==='admin'?1:2,nama:role==='admin'?'Bramantyo':'Rian Pratama',role});go({role})};
+ return <div className="grid min-h-screen place-items-center bg-brand-bg p-4"><Card className="w-full max-w-md !p-7 shadow-xl">
+  <div className="mb-5 flex flex-col items-center text-center"><Logo size={56}/><div className="mt-2 text-[10px] font-bold tracking-widest text-amber-600">● SISTEM INVENTARIS &amp; EKSPEDISI</div><h1 className="text-xl font-extrabold text-brand-dark">MAPALA LOGISTIK</h1><p className="text-xs text-gray-500">Universitas Gunadarma • Divisi Perlengkapan Lapangan</p></div>
+  {!up&&<div className="mb-4 grid grid-cols-2 gap-1 rounded-xl bg-brand-soft p-1">{[['member','Peminjam'],['admin','Admin Logistik']].map(([k,n])=><button key={k} onClick={()=>setTab(k)} className={`rounded-lg py-2 text-xs font-bold ${tab===k?'bg-white text-brand shadow':'text-gray-500'}`}>{n}</button>)}</div>}
+  <h2 className="mb-3 text-lg font-extrabold">{up?'Registrasi Akun Peminjam':'Masuk ke Sistem'}</h2>
+  <div className="space-y-3">{up&&<><Field label="Nama Lengkap *" placeholder="Rian Dwi Pratama" onChange={set('nama')}/><Field label="Nama Lapangan / Rimba" placeholder="Contoh: Elang Rimba" onChange={set('alias')}/><Field label="Nomor Registrasi Anggota" onChange={set('no_reg')}/><Field label="Instansi / Organisasi" placeholder="UKM Mapala Gunadarma" onChange={set('instansi')}/><Field label="Nomor WhatsApp" placeholder="+62" onChange={set('wa')}/></>}
+  <Field label={up?'Email Kampus / Sosmed *':'Identitas Akun'} type="email" placeholder="nama@student.gunadarma.ac.id" onChange={set('email')}/><Field label="Kata Sandi *" type="password" placeholder="Minimal 8 karakter" onChange={set('password')}/></div>
+  {err&&<div className="mt-3 rounded-xl border border-red-200 bg-red-50 p-3 text-xs text-red-700"><b>Autentikasi Gagal</b><br/>{err}</div>}
+  <Btn className="mt-4 w-full" onClick={submit}>{up?'Daftar Akun Peminjam':'Masuk Sistem →'}</Btn>
+  <p className="mt-4 text-center text-xs text-gray-500">{up?<>Sudah memiliki akun? <Link className="font-bold text-brand" href="/login">Masuk / Login</Link></>:<>Belum punya akun? <Link className="font-bold text-brand" href="/daftar">Daftar Akun Baru</Link></>}</p>
+  {MOCK&&<div className="mt-4 flex gap-2 border-t border-violet-100 pt-4"><Btn v="soft" className="flex-1 !py-2 text-xs" onClick={()=>demo('member')}>Demo: Anggota</Btn><Btn v="soft" className="flex-1 !py-2 text-xs" onClick={()=>demo('admin')}>Demo: Admin</Btn></div>}</Card></div>}

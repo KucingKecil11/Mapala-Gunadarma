@@ -1,0 +1,23 @@
+'use client';
+import {useState} from 'react';import Link from 'next/link';import Shell from '@/components/Shell';import {useData,act} from '@/lib/hooks';import {api} from '@/lib/api';
+import {Btn,Card,Pill,PageHead,StatCard,LoanBadge,Modal,inp} from '@/components/ui';import {alat,tgl,telat} from '@/lib/util';
+const TABS=[['semua','Semua'],['menunggu','Menunggu'],['dipinjam','Dipinjam / Aktif'],['selesai','Dikembalikan'],['ditolak','Ditolak']];
+export default function Status(){const{d:L,load}=useData('/loans'),[tab,setTab]=useState('semua'),[q,setQ]=useState(''),[ext,setExt]=useState(null),[tb,setTb]=useState(''),[al,setAl]=useState('');
+ const all=L||[],n=s=>all.filter(l=>l.status===s).length,late=all.filter(l=>l.terlambat),
+  list=all.filter(l=>(tab==='semua'||l.status===tab)&&(l.kode+alat(l)).toLowerCase().includes(q.toLowerCase()));
+ const plus=d=>{const x=new Date(ext.tgl_kembali.slice(0,10)+'T00:00:00');x.setDate(x.getDate()+d);setTb(x.toISOString().slice(0,10))};
+ return <Shell><PageHead pill={<Pill>PORTAL ANGGOTA AKTIF</Pill>} title="Status & Riwayat Peminjaman Saya" sub="Portal status verifikasi, penggunaan alat di lapangan, dan riwayat pengembalian." actions={<Link href="/katalog"><Btn>＋ Buat Peminjaman Baru</Btn></Link>}/>
+  <div className="mb-5 grid gap-4 sm:grid-cols-2 xl:grid-cols-4"><StatCard icon="🎒" label="Sedang Dipinjam" value={n('dipinjam')} unit="Pengajuan Aktif"/><StatCard tone="amber" icon="⏳" label="Menunggu Verifikasi" value={n('menunggu')} unit="Pengajuan Antre"/><StatCard tone="green" icon="✔" label="Selesai / Kembali" value={n('selesai')} unit="Riwayat Tuntas"/><StatCard tone="red" icon="⚠" label="Perhatian / Jatuh Tempo" value={late.length} unit="Melewati Tenggat"/></div>
+  <Card className="mb-4"><div className="flex flex-wrap gap-2">{TABS.map(([k,t])=><button key={k} onClick={()=>setTab(k)} className={`rounded-lg px-3 py-1.5 text-xs font-bold ${tab===k?'bg-brand text-white':'bg-brand-soft text-gray-700'}`}>{t} {k==='semua'?all.length:n(k)}</button>)}</div>
+   <input value={q} onChange={e=>setQ(e.target.value)} placeholder="Cari nomor permohonan (REQ-…) atau nama alat..." className={`${inp} mt-3`}/></Card>
+  {late.length>0&&<Card className="mb-4 border-red-200 bg-red-50"><b className="text-red-700">Pemberitahuan Kritis Pengembalian Logistik · {late.length} Alat Terlambat</b><p className="text-xs text-red-700">Segera kembalikan alat ke Sekretariat Gunadarma Kampus E untuk menghindari pembekuan izin pinjam dan sanksi operasional anggota.</p></Card>}
+  {list.map(l=><Card key={l.id} className={`mb-3 ${l.terlambat?'border-red-200 bg-red-50/40':''}`}><div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><Pill>{l.kode}</Pill><LoanBadge l={l}/></div><span className="text-xs text-gray-500">Diajukan {tgl(l.created_at||l.tgl_pinjam)}</span></div>
+   <div className="mt-2 font-extrabold">{alat(l)}</div><div className="text-xs text-gray-600">{tgl(l.tgl_pinjam)} → {tgl(l.tgl_kembali)} · {l.tujuan||'-'}{telat(l)>0&&<b className="ml-2 text-red-600">Terlambat {telat(l)} hari</b>}{l.denda>0&&<b className="ml-2 text-red-600">Denda Rp {l.denda.toLocaleString('id-ID')}</b>}</div>
+   {l.status==='dipinjam'&&<div className="mt-3"><Btn v="warn" className="!py-2" onClick={()=>{setExt(l);setTb('');setAl('')}}>Perpanjang</Btn></div>}</Card>)}
+  {!list.length&&<Card className="text-center text-gray-500">Belum ada pengajuan.</Card>}
+  <Modal open={!!ext} onClose={()=>setExt(null)} title={<>Formulir Pengajuan Perpanjangan Peminjaman <Pill>{ext?.kode}</Pill></>}>
+   <p className="mb-3 text-xs text-gray-500">Perpanjangan hanya berlaku jika jadwal alat tidak bentrok dengan peminjam lain dan disetujui sie logistik.</p>
+   <div className="mb-2 text-[11px] font-bold uppercase text-gray-500">Tanggal & Waktu Kembali Baru</div><input type="date" value={tb} onChange={e=>setTb(e.target.value)} className={inp}/>
+   <div className="my-3 flex flex-wrap gap-2">{[1,2,3,4].map(d=><Btn key={d} v="soft" className="!py-1.5 text-xs" onClick={()=>plus(d)}>+{d} Hari</Btn>)}</div>
+   <div className="mb-1 text-[11px] font-bold uppercase text-gray-500">Alasan Perpanjangan Operasional Lapangan</div><textarea rows={4} maxLength={500} value={al} onChange={e=>setAl(e.target.value)} className={inp}/><div className="mb-3 text-right text-[11px] text-gray-400">{al.length} / 500</div>
+   <div className="flex justify-end gap-2"><Btn v="ghost" onClick={()=>setExt(null)}>Batal / Kembali ke Status</Btn><Btn disabled={!tb||!al} onClick={()=>act(async()=>{await api(`/loans/${ext.id}/extend`,'POST',{tgl_baru:tb,alasan:al});setExt(null)},load)}>Kirim Pengajuan Perpanjangan</Btn></div></Modal></Shell>}
